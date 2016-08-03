@@ -7192,6 +7192,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = YES;
+				CC = "$(PROJECT_DIR)/../tools/xcode_ccache_wrapper";
 				COMBINE_HIDPI_IMAGES = YES;
 				EXECUTABLE_EXTENSION = a;
 				EXECUTABLE_PREFIX = "";
@@ -7204,6 +7205,7 @@
 					_USRDLL,
 				);
 				HEADER_SEARCH_PATHS = "";
+				LDPLUSPLUS = "$(DT_TOOLCHAIN_DIR)/usr/bin/clang++";
 				LD_DYLIB_INSTALL_NAME = "";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
@@ -7226,6 +7228,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = YES;
+				CC = "$(PROJECT_DIR)/../tools/xcode_ccache_wrapper";
 				COMBINE_HIDPI_IMAGES = YES;
 				EXECUTABLE_EXTENSION = a;
 				EXECUTABLE_PREFIX = "";
@@ -7239,6 +7242,7 @@
 					_USRDLL,
 				);
 				HEADER_SEARCH_PATHS = "";
+				LDPLUSPLUS = "$(DT_TOOLCHAIN_DIR)/usr/bin/clang++";
 				LD_DYLIB_INSTALL_NAME = "";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
