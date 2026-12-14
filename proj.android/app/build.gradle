@@ -1,0 +1,100 @@
+import org.gradle.api.file.FileSystemOperations
+
+import javax.inject.Inject
+
+plugins {
+    id 'com.android.application'
+}
+
+abstract class StageAxmolAssets extends DefaultTask {
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getGameResources()
+
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getEngineShaders()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @Inject
+    protected abstract FileSystemOperations getFileSystemOperations()
+
+    @TaskAction
+    void stage() {
+        fileSystemOperations.sync {
+            from(gameResources)
+            from(engineShaders) {
+                into 'axslc'
+            }
+            into outputDirectory
+        }
+    }
+}
+
+def androidCmakeVersion = providers.gradleProperty('axmolCmakeVersion').getOrElse('4.1.2')
+def androidAbis = providers.gradleProperty('__1K_ARCHS').getOrElse('arm64-v8a').tokenize(':')
+
+android {
+    namespace = 'jp.nagohiyo.care_of_road'
+    compileSdk = 36
+    ndkVersion = '27.3.13750724'
+
+    defaultConfig {
+        applicationId = 'jp.nagohiyo.care_of_road'
+        minSdk = 21
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+
+        ndk {
+            abiFilters.addAll(androidAbis)
+        }
+
+        externalNativeBuild {
+            cmake {
+                targets 'MyGame'
+                arguments "-DAX_ROOT=${System.getProperty('AX_ROOT')}",
+                    "-D_AX_ANDROID_PROJECT_DIR=${projectDir.absolutePath}",
+                    '-DANDROID_STL=c++_shared',
+                    '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file('../../CMakeLists.txt')
+            version = androidCmakeVersion
+        }
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            res.srcDir '../res'
+        }
+    }
+
+    androidResources {
+        noCompress += ['mp3', 'ogg', 'wav', 'mp4', 'ttf', 'ttc', 'otf']
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def variantTaskSuffix = variant.name.capitalize()
+        def stageAssets = tasks.register("stage${variantTaskSuffix}AxmolAssets", StageAxmolAssets) {
+            gameResources.set(layout.projectDirectory.dir('../../Resources'))
+            engineShaders.set(layout.buildDirectory.dir('runtime/axslc'))
+            // Axmol compiles the shaders during the native build.
+            dependsOn "externalNativeBuild${variantTaskSuffix}"
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(stageAssets) { it.outputDirectory }
+    }
+}
+
+dependencies {
+    implementation project(':libaxmol')
+}

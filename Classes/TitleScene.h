@@ -6,20 +6,15 @@
 //
 //
 
-#ifndef __care_of_road__TitleScene__
-#define __care_of_road__TitleScene__
+#pragma once
 
-#include "cocos2d.h"
+#include "axmol.h"
 
-
-class TitleScene : public cocos2d::Layer
+class TitleScene : public ax::Layer
 {
 public:
-    static cocos2d::Scene* createScene();
-    virtual bool init();
-    
+    static ax::Scene* createScene();
+    bool init() override;
+
     CREATE_FUNC(TitleScene);
 };
-
-
-#endif /* defined(__care_of_road__TitleScene__) */

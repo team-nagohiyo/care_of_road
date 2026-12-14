@@ -1,15 +1,16 @@
-#include "../Classes/AppDelegate.h"
+#include "AppDelegate.h"
 
-#include <stdlib.h>
-#include <stdio.h>
-#include <unistd.h>
-#include <string>
+#include <cstdlib>
 
-USING_NS_CC;
-
-int main(int argc, char **argv)
+int main()
 {
-    // create the application instance
     AppDelegate app;
-    return Application::getInstance()->run();
+    auto fileUtils = ax::FileUtils::getInstance();
+    if (!fileUtils)
+    {
+        return EXIT_FAILURE;
+    }
+
+    fileUtils->setDefaultResourceRootPath(ax::FileUtils::getAppRoot() + AX_CONTENT_DIR);
+    return ax::Application::getInstance()->run();
 }

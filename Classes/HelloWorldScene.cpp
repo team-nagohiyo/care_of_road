@@ -1,6 +1,7 @@
 #include "HelloWorldScene.h"
+#include "GameTypography.h"
 
-USING_NS_CC;
+using namespace ax;
 
 Scene* HelloWorld::createScene()
 {
@@ -38,13 +39,13 @@ bool HelloWorld::init()
     auto closeItem = MenuItemImage::create(
                                            "CloseNormal.png",
                                            "CloseSelected.png",
-                                           CC_CALLBACK_1(HelloWorld::menuCloseCallback, this));
+                                           AX_CALLBACK_1(HelloWorld::menuCloseCallback, this));
     
 	closeItem->setPosition(Vec2(origin.x + visibleSize.width - closeItem->getContentSize().width/2 ,
                                 origin.y + closeItem->getContentSize().height/2));
 
     // create menu, it's an autorelease object
-    auto menu = Menu::create(closeItem, NULL);
+    auto menu = Menu::createWithItem(closeItem);
     menu->setPosition(Vec2::ZERO);
     this->addChild(menu, 1);
 
@@ -54,7 +55,11 @@ bool HelloWorld::init()
     // add a label shows "Hello World"
     // create and initialize a label
     
-    auto label = Label::createWithTTF("Hello World", "fonts/Marker Felt.ttf", 24);
+    auto label = GameTypography::label("Hello World", 24.0f);
+    if (!label)
+    {
+        return false;
+    }
     
     // position the label on the center of the screen
     label->setPosition(Vec2(origin.x + visibleSize.width/2,
@@ -76,16 +81,16 @@ bool HelloWorld::init()
 }
 
 
-void HelloWorld::menuCloseCallback(Ref* pSender)
+void HelloWorld::menuCloseCallback(Object*)
 {
-#if (CC_TARGET_PLATFORM == CC_PLATFORM_WP8) || (CC_TARGET_PLATFORM == CC_PLATFORM_WINRT)
-	MessageBox("You pressed the close button. Windows Store Apps do not implement a close button.","Alert");
+#if AX_TARGET_PLATFORM == AX_PLATFORM_WINRT
+    showAlert("You pressed the close button. Windows Store Apps do not implement a close button.", "Alert");
     return;
 #endif
 
     Director::getInstance()->end();
 
-#if (CC_TARGET_PLATFORM == CC_PLATFORM_IOS)
+#if AX_TARGET_PLATFORM == AX_PLATFORM_IOS
     exit(0);
 #endif
 }

@@ -1,0 +1,30 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'care_of_road'
+include ':app', ':libaxmol'
+
+def configuredAxmolRoot = providers.environmentVariable('AX_ROOT').orNull
+if (!configuredAxmolRoot) {
+    throw new GradleException('Set AX_ROOT to the Axmol 2.11.8 checkout.')
+}
+
+def axmolRoot = file(configuredAxmolRoot)
+def axmolAndroidLibrary = new File(axmolRoot, 'core/platform/android/libaxmol')
+if (!new File(axmolAndroidLibrary, 'build.gradle').isFile()) {
+    throw new GradleException("Axmol Android library not found under AX_ROOT: ${axmolRoot}")
+}
+System.setProperty('AX_ROOT', axmolRoot.absolutePath)
+project(':libaxmol').projectDir = axmolAndroidLibrary

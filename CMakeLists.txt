@@ -21,135 +21,104 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 # THE SOFTWARE.
 # ****************************************************************************/
-cmake_policy(SET CMP0017 NEW)
-
-cmake_minimum_required(VERSION 2.8)
-
+cmake_minimum_required(VERSION 3.23)
+project(MyGame LANGUAGES C CXX)
 set(APP_NAME MyGame)
-project (${APP_NAME})
 
-set(COCOS2D_ROOT ${CMAKE_SOURCE_DIR}/cocos2d)
-
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${COCOS2D_ROOT}/cmake/Modules/")
-include(CocosBuildHelpers)
-
-# libcocos2d
-set(BUILD_CPP_TESTS OFF CACHE BOOL "turn off build cpp-tests")
-set(BUILD_LUA_LIBS OFF CACHE BOOL "turn off build lua-tests")
-add_subdirectory(${COCOS2D_ROOT})
-
-# Some macro definitions
-if(WINDOWS)
-  if(BUILD_SHARED_LIBS)
-    ADD_DEFINITIONS (-D_USRDLL -D_EXPORT_DLL_ -D_USEGUIDLL -D_USREXDLL -D_USRSTUDIODLL)
-  else()
-    ADD_DEFINITIONS (-DCC_STATIC)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  if(NOT XCODE OR CMAKE_VERSION VERSION_LESS 3.28)
+    message(FATAL_ERROR "The iOS build requires the Xcode generator and CMake 3.28 or later.")
   endif()
-
-  ADD_DEFINITIONS (-DCOCOS2DXWIN32_EXPORTS -D_WINDOWS -DWIN32 -D_WIN32)
-  set(PLATFORM_FOLDER win32)
-elseif(MACOSX OR APPLE)
-  ADD_DEFINITIONS (-DCC_TARGET_OS_MAC)
-  ADD_DEFINITIONS (-DUSE_FILE32API)
-  set(PLATFORM_FOLDER mac)
-elseif(LINUX)
-  ADD_DEFINITIONS(-DLINUX)
-  set(PLATFORM_FOLDER linux)
-elseif(ANDROID)
-  ADD_DEFINITIONS (-DUSE_FILE32API)
-  set(PLATFORM_FOLDER android)
-else()
-  message( FATAL_ERROR "Unsupported platform, CMake will exit" )
+  enable_language(OBJCXX)
+  set(CMAKE_XCODE_GENERATE_TOP_LEVEL_PROJECT_ONLY TRUE)
+elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
+  message(FATAL_ERROR "The Axmol build currently supports Linux, iOS, and Android.")
 endif()
 
-
-# Compiler options
-if(MSVC)
-  ADD_DEFINITIONS(-D_CRT_SECURE_NO_WARNINGS -D_SCL_SECURE_NO_WARNINGS
-                  -wd4251 -wd4244 -wd4334 -wd4005 -wd4820 -wd4710
-                  -wd4514 -wd4056 -wd4996 -wd4099)
-else()
-  set(CMAKE_C_FLAGS_DEBUG "-g -Wall -DCOCOS2D_DEBUG=1")
-  set(CMAKE_CXX_FLAGS_DEBUG ${CMAKE_C_FLAGS_DEBUG})
-  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fno-exceptions -std=c99")
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-exceptions -std=c++11 -Wno-deprecated-declarations -Wno-reorder")
-  if(CLANG)
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -stdlib=libc++")
-  endif()
-endif(MSVC)
-
-
-
-set(PLATFORM_SPECIFIC_SRC)
-set(PLATFORM_SPECIFIC_HEADERS)
-if(MACOSX OR APPLE)
-set(PLATFORM_SPECIFIC_SRC
-  proj.ios_mac/ios/main.m
-  proj.ios_mac/ios/RootViewController.mm
-  proj.ios_mac/ios/AppController.mm
-)
-set(PLATFORM_SPECIFIC_HEADERS
-  proj.ios_mac/ios/RootViewController.h
-  proj.ios_mac/ios/AppController.h
-)
-elseif(LINUX) #assume linux
-set(PLATFORM_SPECIFIC_SRC
-  proj.linux/main.cpp
-)
-elseif ( WIN32 )
-set(PLATFORM_SPECIFIC_SRC
-  proj.win32/main.cpp
-)
-set(PLATFORM_SPECIFIC_HEADERS
-  proj.win32/main.h
-  proj.win32/resource.h
-)
+set(AX_ROOT "$ENV{AX_ROOT}" CACHE PATH "Path to an Axmol 2.11.8 checkout")
+get_filename_component(_AX_ROOT "${AX_ROOT}" ABSOLUTE)
+if(NOT AX_ROOT OR NOT EXISTS "${_AX_ROOT}/core/CMakeLists.txt")
+  message(FATAL_ERROR "Set AX_ROOT to an Axmol 2.11.8 checkout. See README.md.")
 endif()
 
-include_directories(
-  /usr/local/include/GLFW
-  /usr/include/GLFW
-  ${COCOS2D_ROOT}/cocos
-  Classes
-)
+find_program(PWSH_EXECUTABLE NAMES pwsh NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+find_program(AXSLCC_EXE NAMES axslcc HINTS "${_AX_ROOT}/tools/external/axslcc" NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 
-set(GAME_SRC
+# The current game uses the 2D renderer. These features can be enabled as needed.
+set(AX_EXT_HINT OFF CACHE BOOL "Enable optional Axmol extensions by default")
+set(AX_ENABLE_3D OFF CACHE BOOL "Enable Axmol 3D support")
+set(AX_ENABLE_PHYSICS OFF CACHE BOOL "Enable Axmol physics support")
+set(AX_ENABLE_AUDIO ON CACHE BOOL "Enable Axmol audio support")
+set(AX_ENABLE_OPUS OFF CACHE BOOL "Enable Opus audio decoding")
+set(AX_ENABLE_VLC_MEDIA OFF CACHE BOOL "Enable Axmol VLC support")
+set(AX_ENABLE_CONSOLE OFF CACHE BOOL "Enable the Axmol debug console")
+set(AX_ENABLE_HTTP OFF CACHE BOOL "Enable the Axmol HTTP client")
+set(AX_ENABLE_WEBSOCKET OFF CACHE BOOL "Enable the Axmol WebSocket client")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  set(AX_WITH_CURL OFF CACHE BOOL "Build with Axmol's bundled curl")
+endif()
+set(AX_WITH_DOCTEST OFF CACHE BOOL "Enable Axmol's doctest support")
+set(AX_UPDATE_BUILD_VERSION OFF CACHE BOOL "Update the build version in the Axmol checkout")
+set(CMAKE_TLS_VERIFY ON)
+
+list(APPEND CMAKE_MODULE_PATH "${_AX_ROOT}/cmake/Modules")
+include(AXBuildSet)
+add_subdirectory("${_AX_ROOT}/core" "${ENGINE_BINARY_PATH}/axmol/core")
+
+set(game_sources
   Classes/AppDelegate.cpp
+  Classes/GameAudio.cpp
   Classes/HelloWorldScene.cpp
-  ${PLATFORM_SPECIFIC_SRC}
+  Classes/Manager/EnemyGenerator.cpp
+  Classes/Manager/GameData.cpp
+  Classes/Manager/GameLevelPlanner.cpp
+  Classes/Manager/GameMediator.cpp
+  Classes/Object/BulletObject.cpp
+  Classes/Object/EnemyObject.cpp
+  Classes/Object/HitObject.cpp
+  Classes/Object/PlayerObject.cpp
+  Classes/RollBackgroundLayer.cpp
+  Classes/Scene/GameOverScene.cpp
+  Classes/Scene/GameScene.cpp
+  Classes/Scene/GroupLogoScene.cpp
+  Classes/Scene/PowerUpScene.cpp
+  Classes/Scene/RankingScene.cpp
+  Classes/Scene/UpgradeChoiceLayer.cpp
+  Classes/TitleScene.cpp
+  Classes/TouchControlLayer.cpp
 )
+set(game_resources "${CMAKE_CURRENT_SOURCE_DIR}/Resources")
 
-set(GAME_HEADERS
-  Classes/AppDelegate.h
-  Classes/HelloWorldScene.h
-  ${PLATFORM_SPECIFIC_HEADERS}
-)
-
-if(GAME_HEADERS)
-add_executable(${APP_NAME} ${GAME_SRC} ${GAME_HEADERS})
+if(ANDROID)
+  add_library(MyGame SHARED ${game_sources} proj.android/app/jni/main.cpp)
+  if(NOT BUILD_SHARED_LIBS)
+    target_link_libraries(MyGame -Wl,--whole-archive cpp_android_spec -Wl,--no-whole-archive)
+  endif()
+elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  set(ios_project "${CMAKE_CURRENT_SOURCE_DIR}/proj.ios_mac/ios")
+  set(launch_resources
+    "${ios_project}/LaunchScreen.storyboard"
+    "${ios_project}/Default-667h@2x.png"
+  )
+  ax_mark_multi_resources(ios_resources RES_TO "Resources" FOLDERS "${game_resources}")
+  add_executable(MyGame MACOSX_BUNDLE
+    ${game_sources} "${ios_project}/main.mm" ${ios_resources} ${launch_resources}
+  )
+  set_target_properties(MyGame PROPERTIES
+    MACOSX_BUNDLE_INFO_PLIST "${ios_project}/Axmol-Info.plist"
+    XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "jp.nagohiyo.care-of-road"
+    XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
+    RESOURCE "${launch_resources}"
+  )
 else()
-add_executable(${APP_NAME} ${GAME_SRC})
+  add_executable(MyGame ${game_sources} proj.linux/main.cpp)
 endif()
 
-target_link_libraries(${APP_NAME} cocos2d)
+target_include_directories(MyGame PRIVATE Classes Classes/Manager Classes/Object Classes/Scene)
+target_link_libraries(MyGame axmol)
 
-set(APP_BIN_DIR "${CMAKE_BINARY_DIR}/bin")
-
-set_target_properties(${APP_NAME} PROPERTIES
-     RUNTIME_OUTPUT_DIRECTORY  "${APP_BIN_DIR}")
-
-if ( WIN32 )
-  #also copying dlls to binary directory for the executable to run
-  pre_build(${APP_NAME}
-    COMMAND ${CMAKE_COMMAND} -E remove_directory ${APP_BIN_DIR}/Resources
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/Resources ${APP_BIN_DIR}/Resources
-    COMMAND ${CMAKE_COMMAND} -E copy ${COCOS2D_ROOT}/external/win32-specific/gles/prebuilt/glew32.dll ${APP_BIN_DIR}/${CMAKE_BUILD_TYPE}
-	COMMAND ${CMAKE_COMMAND} -E copy ${COCOS2D_ROOT}/external/win32-specific/zlib/prebuilt/zlib1.dll ${APP_BIN_DIR}/${CMAKE_BUILD_TYPE}
-	)
-else()
-  pre_build(${APP_NAME}
-    COMMAND ${CMAKE_COMMAND} -E remove_directory ${APP_BIN_DIR}/Resources
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/Resources ${APP_BIN_DIR}/Resources
-    )
-
+ax_setup_app_config(MyGame RUNTIME_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/bin")
+if(LINUX)
+  ax_get_resource_path(content_dir MyGame)
+  ax_sync_target_res(MyGame LINK_TO "${content_dir}" FOLDERS "${game_resources}" SYM_LINK)
 endif()
