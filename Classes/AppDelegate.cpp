@@ -36,6 +36,9 @@ bool AppDelegate::applicationDidFinishLaunching()
         director->setRenderView(renderView);
     }
 
+#if AX_TARGET_PLATFORM == AX_PLATFORM_LINUX
+    renderView->setIcon("icon/app_icon.png");
+#endif
     renderView->setDesignResolutionSize(640.0f, 960.0f, ResolutionPolicy::SHOW_ALL);
 
     director->setAnimationInterval(1.0f / 60.0f);

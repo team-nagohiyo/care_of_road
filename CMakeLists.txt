@@ -96,19 +96,21 @@ if(ANDROID)
   endif()
 elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   set(ios_project "${CMAKE_CURRENT_SOURCE_DIR}/proj.ios_mac/ios")
-  set(launch_resources
+  set(ios_bundle_resources
     "${ios_project}/LaunchScreen.storyboard"
     "${ios_project}/Default-667h@2x.png"
+    "${ios_project}/Assets.xcassets"
   )
   ax_mark_multi_resources(ios_resources RES_TO "Resources" FOLDERS "${game_resources}")
   add_executable(MyGame MACOSX_BUNDLE
-    ${game_sources} "${ios_project}/main.mm" ${ios_resources} ${launch_resources}
+    ${game_sources} "${ios_project}/main.mm" ${ios_resources} ${ios_bundle_resources}
   )
   set_target_properties(MyGame PROPERTIES
     MACOSX_BUNDLE_INFO_PLIST "${ios_project}/Axmol-Info.plist"
+    XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
     XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "jp.nagohiyo.care-of-road"
     XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
-    RESOURCE "${launch_resources}"
+    RESOURCE "${ios_bundle_resources}"
   )
 else()
   add_executable(MyGame ${game_sources} proj.linux/main.cpp)
