@@ -80,6 +80,23 @@ cd proj.android
 
 ARM64 向けの `app/build/outputs/apk/debug/app-debug.apk` が生成されます。x86_64 エミュレーター向けには `-P__1K_ARCHS=x86_64` を追加します。
 
+### リリース用 AAB のビルドと Google Play への CLI アップロード
+
+署名設定は Git 管理外の `proj.android/keystore.properties`（または環境変数 `CARE_OF_WAY_KEYSTORE_FILE` / `CARE_OF_WAY_KEYSTORE_PASSWORD` / `CARE_OF_WAY_KEY_ALIAS` / `CARE_OF_WAY_KEY_PASSWORD`）で指定します。
+
+```sh
+cd proj.android
+./gradlew :app:bundleRelease
+```
+
+生成された `proj.android/app/build/outputs/bundle/release/app-release.aab` は、初回のみ Google Play Console から手動アップロードしたあと、2回目以降は CLI からアップロードできます。
+
+```sh
+export GOOGLE_PLAY_SERVICE_ACCOUNT=/path/to/google_play_service_account.json
+python3 tools/publish_android_play_console.py --check
+python3 tools/publish_android_play_console.py --track internal
+```
+
 ##### 画面構成
 - グループロゴ
 - トップ画面
