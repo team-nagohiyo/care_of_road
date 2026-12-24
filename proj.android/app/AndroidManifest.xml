@@ -14,7 +14,7 @@
             android:value="MyGame" />
 
         <activity
-            android:name="jp.nagohiyo.care_of_road.AppActivity"
+            android:name="jp.nagohiyo.care_of_way.AppActivity"
             android:configChanges="orientation|keyboardHidden|screenSize"
             android:exported="true"
             android:launchMode="singleTask"

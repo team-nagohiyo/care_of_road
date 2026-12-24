@@ -1,4 +1,4 @@
-package jp.nagohiyo.care_of_road;
+package jp.nagohiyo.care_of_way;
 
 import dev.axmol.lib.AxmolActivity;
 

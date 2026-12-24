@@ -34,19 +34,31 @@ abstract class StageAxmolAssets extends DefaultTask {
 }
 
 def androidCmakeVersion = providers.gradleProperty('axmolCmakeVersion').getOrElse('4.1.2')
+def androidNdkVersion = providers.gradleProperty('axmolNdkVersion').getOrElse('27.3.13750724')
 def androidAbis = providers.gradleProperty('__1K_ARCHS').getOrElse('arm64-v8a').tokenize(':')
 
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+if (keystorePropertiesFile.isFile()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def releaseStoreFile = keystoreProperties.getProperty('storeFile') ?: System.getenv('CARE_OF_WAY_KEYSTORE_FILE')
+def releaseStorePassword = keystoreProperties.getProperty('storePassword') ?: System.getenv('CARE_OF_WAY_KEYSTORE_PASSWORD')
+def releaseKeyAlias = keystoreProperties.getProperty('keyAlias') ?: System.getenv('CARE_OF_WAY_KEY_ALIAS')
+def releaseKeyPassword = keystoreProperties.getProperty('keyPassword') ?: System.getenv('CARE_OF_WAY_KEY_PASSWORD')
+def hasReleaseSigning = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
 android {
-    namespace = 'jp.nagohiyo.care_of_road'
+    namespace = 'jp.nagohiyo.care_of_way'
     compileSdk = 36
-    ndkVersion = '27.3.13750724'
+    ndkVersion = androidNdkVersion
 
     defaultConfig {
-        applicationId = 'jp.nagohiyo.care_of_road'
+        applicationId = 'jp.nagohiyo.care_of_way'
         minSdk = 21
         targetSdk = 36
         versionCode = 1
-        versionName = '1.0'
+        versionName = '1.0.0'
 
         ndk {
             abiFilters.addAll(androidAbis)
@@ -59,6 +71,25 @@ android {
                     "-D_AX_ANDROID_PROJECT_DIR=${projectDir.absolutePath}",
                     '-DANDROID_STL=c++_shared',
                     '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+            }
+        }
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.release
             }
         }
     }
